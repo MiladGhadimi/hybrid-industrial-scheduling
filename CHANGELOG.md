@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Provide `available_methods` and `solve_method` for direct dispatch of the ten benchmark
+  configurations. Filter methods by instance size and installed dependencies.
+- Add an optional `hybrid-schedule auto` command for installed policy providers.
+  Accept a wall-time limit, a compute budget, a seed and a dry-run flag.
+
 ## 0.3.0
 
 - Plan a single order across electricity price scenarios. The six-job example includes

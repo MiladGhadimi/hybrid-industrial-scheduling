@@ -2,7 +2,7 @@
 
 Choose a production order for one machine while balancing late deliveries, electricity prices and changeovers between product families. Each job occupies one time slot. This repository includes a planner for uncertain prices and a benchmark comparing classical solvers with simulated permutation QAOA.
 
-[Price scenarios](#planning-before-electricity-prices-are-known) · [Benchmark](#benchmark-results) · [Methodology](docs/methodology.md) · [Raw data](results/benchmark.csv) · [Tests](tests)
+[Price scenarios](#planning-before-electricity-prices-are-known) · [Automatic selection](#automatic-selection) · [Benchmark](#benchmark-results) · [Methodology](docs/methodology.md) · [Raw data](results/benchmark.csv) · [Tests](tests)
 
 ## Planning before electricity prices are known
 
@@ -29,6 +29,31 @@ To experiment, supply a JSON array with a unique name, a positive probability an
 hybrid-schedule scenarios examples/sample_instance.json examples/price_scenarios.json > results/price_scenarios.json
 python examples/plot_scenarios.py
 ```
+
+## Automatic selection
+
+A solver selection policy can use the [benchmark CSV](results/benchmark.csv) to choose one configuration before starting a job. The scheduler provides the execution interface. The optional `auto` command requires an installed policy provider that defines its own compute prices and ranking rule.
+
+```bash
+hybrid-schedule auto examples/sample_instance.json --time-ms 50 --budget 0.1 --dry-run
+hybrid-schedule auto examples/sample_instance.json --time-ms 50 --budget 0.1
+```
+
+With multiple providers, specify `--policy NAME`. A missing or ambiguous provider stops the command before any solver runs. The other commands work without a provider.
+
+For direct use without a policy, the portfolio exposes the same method names and settings as the benchmark.
+
+```python
+from hybrid_scheduler.model import SchedulingInstance
+from hybrid_scheduler.portfolio import available_methods, solve_method
+
+instance = SchedulingInstance.load("examples/sample_instance.json")
+print(available_methods(instance.size))
+result = solve_method(instance, "greedy_local_search")
+print(result.to_dict(instance))
+```
+
+To add a provider, register a callable under the `hybrid_scheduler.policies` entry-point group in your own Python package. It receives `(instance, *, time_limit_seconds, budget, seed, dry_run)` and returns a JSON-compatible dictionary. The provider owns calibration, budget checks, independent verification and reporting. CP-SAT accepts a search time limit. Other solvers can finish late, so check elapsed time before returning an answer.
 
 ## Benchmark results
 

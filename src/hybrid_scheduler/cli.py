@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import argparse
 import json
+from importlib import metadata
+from math import isfinite
 from pathlib import Path
 
 from .benchmark import paired_comparison, plot_results, run_benchmark
@@ -15,6 +17,29 @@ from .scenarios import analyse_price_scenarios
 
 def _int_list(text: str) -> tuple[int, ...]:
     return tuple(int(part) for part in text.replace(",", " ").split())
+
+
+def _limit(text: str) -> float:
+    value = float(text)
+    if not isfinite(value) or value < 0:
+        raise argparse.ArgumentTypeError("expected a finite non-negative limit")
+    return value
+
+
+def _load_policy(name: str | None):
+    """Resolve the requested installed policy without importing any others."""
+    installed = metadata.entry_points(group="hybrid_scheduler.policies")
+    if not installed:
+        raise ValueError("No policy installed. Install a provider of hybrid_scheduler.policies.")
+    names = ", ".join(sorted({entry.name for entry in installed}))
+    if name is None and len(installed) > 1:
+        raise ValueError(f"Multiple policies installed. Choose one with --policy from {names}.")
+    matches = [entry for entry in installed if name is None or entry.name == name]
+    if not matches:
+        raise ValueError(f"Unknown policy {name!r}. Available policies include {names}.")
+    if len(matches) > 1:
+        raise ValueError(f"Multiple providers registered as {name!r}. Install only one.")
+    return matches[0].load()
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -40,6 +65,14 @@ def build_parser() -> argparse.ArgumentParser:
     solve.add_argument("--no-warm-start", action="store_true",
                        help="Start from the uniform superposition instead of the heuristic")
     solve.add_argument("--maxiter", type=int, default=45)
+
+    auto = sub.add_parser("auto", help="Choose a solver using an installed scheduling policy")
+    auto.add_argument("instance", help="Scheduling instance in JSON format")
+    auto.add_argument("--time-ms", required=True, type=_limit, help="Wall-time limit in milliseconds")
+    auto.add_argument("--budget", required=True, type=_limit, help="Compute budget in the policy's units")
+    auto.add_argument("--policy", help="Installed policy name, required if several are available")
+    auto.add_argument("--seed", type=int, default=0, help="Solver seed")
+    auto.add_argument("--dry-run", action="store_true", help="Request a recommendation without solving")
 
     scenarios = sub.add_parser("scenarios", help="Plan for uncertain electricity prices with exact DP")
     scenarios.add_argument("instance", help="Scheduling instance with nominal slot prices")
@@ -85,6 +118,19 @@ def main() -> None:
         else:
             result = solve_heuristic(instance)
         print(json.dumps(result.to_dict(instance), indent=2))
+    elif args.command == "auto":
+        try:
+            instance = SchedulingInstance.load(args.instance)
+            policy = _load_policy(args.policy)
+            report = policy(
+                instance, time_limit_seconds=args.time_ms / 1000, budget=args.budget,
+                seed=args.seed, dry_run=args.dry_run,
+            )
+            if not isinstance(report, dict):
+                raise ValueError("The scheduling policy must return a JSON object.")
+            print(json.dumps(report, indent=2, allow_nan=False))
+        except (ImportError, OSError, TypeError, ValueError) as exc:
+            parser.error(str(exc))
     elif args.command == "scenarios":
         try:
             instance = SchedulingInstance.load(args.instance)
