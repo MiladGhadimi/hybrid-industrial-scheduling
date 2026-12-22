@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="548" viewBox="0 0 800 548" role="img" font-family="Arial, Helvetica, sans-serif">
+  <title>Scheduling under uncertain energy prices</title>
+  <desc>Nominal order J01, J04, J03, J06, J02, J05. Planned order J01, J03, J06, J04, J02, J05. Expected costs 7.1249 and 7.0063. Standard changes cost by +0.0207. Early spike changes cost by -0.3790. Late spike changes cost by +0.0247.</desc>
+  <rect x="0" y="0" width="800" height="548" fill="#ffffff" rx="0" />
+  <rect x="0" y="0" width="800" height="100" fill="#122e45" rx="0" />
+  <text x="28" y="44" fill="#ffffff" font-size="31" font-weight="700" text-anchor="start">Energy prices and job order</text>
+  <text x="28" y="76" fill="#e7eef4" font-size="19" font-weight="400" text-anchor="start">One fixed schedule across synthetic price scenarios</text>
+  <text x="772" y="44" fill="#a8f4dc" font-size="33" font-weight="700" text-anchor="end">1.665%</text>
+  <text x="772" y="76" fill="#ffffff" font-size="19" font-weight="400" text-anchor="end">lower expected cost</text>
+  <text x="28" y="133" fill="#435b70" font-size="18" font-weight="400" text-anchor="start">Time slot</text>
+  <text x="28" y="174" fill="#122e45" font-size="20" font-weight="700" text-anchor="start">Nominal</text>
+  <text x="28" y="252" fill="#006e61" font-size="20" font-weight="700" text-anchor="start">Planned</text>
+  <text x="192" y="133" fill="#435b70" font-size="18" font-weight="400" text-anchor="middle">0</text>
+  <path d="M192 187 C192 206 192 206 192 225" stroke="#cddbe6" fill="none" stroke-width="2" />
+  <rect x="148" y="146" width="88" height="42" fill="#e7eef4" rx="5" />
+  <rect x="148" y="224" width="88" height="42" fill="#e7eef4" rx="5" />
+  <text x="192" y="174" fill="#435b70" font-size="21" font-weight="400" text-anchor="middle">J01</text>
+  <text x="192" y="252" fill="#435b70" font-size="21" font-weight="400" text-anchor="middle">J01</text>
+  <text x="298" y="133" fill="#435b70" font-size="18" font-weight="400" text-anchor="middle">1</text>
+  <path d="M298 187 C298 206 510 206 510 225" stroke="#53ae9e" fill="none" stroke-width="4" />
+  <rect x="254" y="146" width="88" height="42" fill="#122e45" rx="5" />
+  <rect x="466" y="224" width="88" height="42" fill="#006e61" rx="5" />
+  <text x="298" y="174" fill="#ffffff" font-size="21" font-weight="700" text-anchor="middle">J04</text>
+  <text x="510" y="252" fill="#ffffff" font-size="21" font-weight="700" text-anchor="middle">J04</text>
+  <text x="404" y="133" fill="#435b70" font-size="18" font-weight="400" text-anchor="middle">2</text>
+  <path d="M404 187 C404 206 298 206 298 225" stroke="#53ae9e" fill="none" stroke-width="4" />
+  <rect x="360" y="146" width="88" height="42" fill="#122e45" rx="5" />
+  <rect x="254" y="224" width="88" height="42" fill="#006e61" rx="5" />
+  <text x="404" y="174" fill="#ffffff" font-size="21" font-weight="700" text-anchor="middle">J03</text>
+  <text x="298" y="252" fill="#ffffff" font-size="21" font-weight="700" text-anchor="middle">J03</text>
+  <text x="510" y="133" fill="#435b70" font-size="18" font-weight="400" text-anchor="middle">3</text>
+  <path d="M510 187 C510 206 404 206 404 225" stroke="#53ae9e" fill="none" stroke-width="4" />
+  <rect x="466" y="146" width="88" height="42" fill="#122e45" rx="5" />
+  <rect x="360" y="224" width="88" height="42" fill="#006e61" rx="5" />
+  <text x="510" y="174" fill="#ffffff" font-size="21" font-weight="700" text-anchor="middle">J06</text>
+  <text x="404" y="252" fill="#ffffff" font-size="21" font-weight="700" text-anchor="middle">J06</text>
+  <text x="616" y="133" fill="#435b70" font-size="18" font-weight="400" text-anchor="middle">4</text>
+  <path d="M616 187 C616 206 616 206 616 225" stroke="#cddbe6" fill="none" stroke-width="2" />
+  <rect x="572" y="146" width="88" height="42" fill="#e7eef4" rx="5" />
+  <rect x="572" y="224" width="88" height="42" fill="#e7eef4" rx="5" />
+  <text x="616" y="174" fill="#435b70" font-size="21" font-weight="400" text-anchor="middle">J02</text>
+  <text x="616" y="252" fill="#435b70" font-size="21" font-weight="400" text-anchor="middle">J02</text>
+  <text x="722" y="133" fill="#435b70" font-size="18" font-weight="400" text-anchor="middle">5</text>
+  <path d="M722 187 C722 206 722 206 722 225" stroke="#cddbe6" fill="none" stroke-width="2" />
+  <rect x="678" y="146" width="88" height="42" fill="#e7eef4" rx="5" />
+  <rect x="678" y="224" width="88" height="42" fill="#e7eef4" rx="5" />
+  <text x="722" y="174" fill="#435b70" font-size="21" font-weight="400" text-anchor="middle">J05</text>
+  <text x="722" y="252" fill="#435b70" font-size="21" font-weight="400" text-anchor="middle">J05</text>
+  <text x="28" y="313" fill="#435b70" font-size="18" font-weight="700" text-anchor="start">Scenario</text>
+  <text x="247" y="313" fill="#435b70" font-size="18" font-weight="700" text-anchor="end">Weight</text>
+  <text x="369" y="313" fill="#435b70" font-size="18" font-weight="700" text-anchor="end">Nominal</text>
+  <text x="487" y="313" fill="#435b70" font-size="18" font-weight="700" text-anchor="end">Planned</text>
+  <text x="772" y="313" fill="#435b70" font-size="18" font-weight="700" text-anchor="end">Cost change</text>
+  <rect x="28" y="326" width="744" height="1" fill="#cddbe6" rx="0" />
+  <rect x="18" y="461" width="764" height="47" fill="#e4f6f1" rx="5" />
+  <rect x="656.710013003901" y="331" width="2" height="172" fill="#8496a7" rx="0" />
+  <text x="28" y="356" fill="#122e45" font-size="20" font-weight="400" text-anchor="start">Standard</text>
+  <text x="247" y="356" fill="#435b70" font-size="20" font-weight="400" text-anchor="end">50%</text>
+  <text x="369" y="356" fill="#122e45" font-size="20" font-weight="400" text-anchor="end">5.9336</text>
+  <text x="487" y="356" fill="#122e45" font-size="20" font-weight="400" text-anchor="end">5.9543</text>
+  <rect x="657.710013003901" y="342" width="7.783823146944147" height="14" fill="#a74016" rx="0" />
+  <text x="772" y="356" fill="#a74016" font-size="20" font-weight="700" text-anchor="end">+0.0207</text>
+  <text x="28" y="400" fill="#122e45" font-size="20" font-weight="400" text-anchor="start">Early spike</text>
+  <text x="247" y="400" fill="#435b70" font-size="20" font-weight="400" text-anchor="end">35%</text>
+  <text x="369" y="400" fill="#122e45" font-size="20" font-weight="400" text-anchor="end">8.4629</text>
+  <text x="487" y="400" fill="#122e45" font-size="20" font-weight="400" text-anchor="end">8.0838</text>
+  <rect x="515.0" y="386" width="142.71001300390108" height="14" fill="#006e61" rx="0" />
+  <text x="772" y="400" fill="#006e61" font-size="20" font-weight="700" text-anchor="end">-0.3790</text>
+  <text x="28" y="444" fill="#122e45" font-size="20" font-weight="400" text-anchor="start">Late spike</text>
+  <text x="247" y="444" fill="#435b70" font-size="20" font-weight="400" text-anchor="end">15%</text>
+  <text x="369" y="444" fill="#122e45" font-size="20" font-weight="400" text-anchor="end">7.9738</text>
+  <text x="487" y="444" fill="#122e45" font-size="20" font-weight="400" text-anchor="end">7.9985</text>
+  <rect x="657.710013003901" y="430" width="9.289986996098921" height="14" fill="#a74016" rx="0" />
+  <text x="772" y="444" fill="#a74016" font-size="20" font-weight="700" text-anchor="end">+0.0247</text>
+  <text x="28" y="488" fill="#122e45" font-size="20" font-weight="700" text-anchor="start">Expected</text>
+  <text x="369" y="488" fill="#122e45" font-size="20" font-weight="700" text-anchor="end">7.1249</text>
+  <text x="487" y="488" fill="#122e45" font-size="20" font-weight="700" text-anchor="end">7.0063</text>
+  <rect x="613.0469180754224" y="474" width="44.6630949284787" height="14" fill="#006e61" rx="0" />
+  <text x="772" y="488" fill="#006e61" font-size="20" font-weight="700" text-anchor="end">-0.1186</text>
+  <text x="28" y="534" fill="#435b70" font-size="18" font-weight="400" text-anchor="start">Negative changes indicate savings. Costs and changes are rounded separately.</text>
+</svg>

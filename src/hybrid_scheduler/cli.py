@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 
 from .benchmark import paired_comparison, plot_results, run_benchmark
 from .exact import solve_exact
@@ -9,6 +10,7 @@ from .generator import generate_instance
 from .heuristic import solve_heuristic
 from .model import SchedulingInstance
 from .qaoa import solve_qaoa
+from .scenarios import analyse_price_scenarios
 
 
 def _int_list(text: str) -> tuple[int, ...]:
@@ -39,6 +41,10 @@ def build_parser() -> argparse.ArgumentParser:
                        help="Start from the uniform superposition instead of the heuristic")
     solve.add_argument("--maxiter", type=int, default=45)
 
+    scenarios = sub.add_parser("scenarios", help="Plan for uncertain electricity prices with exact DP")
+    scenarios.add_argument("instance", help="Scheduling instance with nominal slot prices")
+    scenarios.add_argument("prices", help="JSON array of named price scenarios and probabilities")
+
     bench = sub.add_parser("benchmark", help="Run the reproducible benchmark suite")
     bench.add_argument("--output-dir", default="results")
     bench.add_argument("--sizes", type=_int_list, default=(4, 5, 6, 8, 10, 12, 14, 16))
@@ -58,7 +64,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
-    args = build_parser().parse_args()
+    parser = build_parser()
+    args = parser.parse_args()
     if args.command == "generate":
         instance = generate_instance(args.size, args.seed)
         instance.save(args.output)
@@ -78,6 +85,14 @@ def main() -> None:
         else:
             result = solve_heuristic(instance)
         print(json.dumps(result.to_dict(instance), indent=2))
+    elif args.command == "scenarios":
+        try:
+            instance = SchedulingInstance.load(args.instance)
+            prices = json.loads(Path(args.prices).read_text(encoding="utf-8"))
+            report = analyse_price_scenarios(instance, prices)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        print(json.dumps(report, indent=2, allow_nan=False))
     elif args.command == "compare":
         import csv as _csv
         with open(args.csv, encoding="utf-8") as handle:

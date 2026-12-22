@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0
+
+- Plan a single order across electricity price scenarios. The six-job example includes
+  scenario costs, regret, the value of advance price information and an exhaustive test.
+- Use seven decimal places for generated costs in CP-SAT and CSV output. Preserve solver
+  proof status separately from objective ties, and include the actual sample budget.
+- Record the uniform sampler's single-draw expectation independently of its best-of-K cost.
+  Leave uncomputed statistics empty and count the runs covered by distribution summaries.
+- Refresh the benchmark across 24 instances. The previous CSV missed three optimal uniform
+  samples at (size, seed) = (4, 11), (4, 23), (5, 11). The new run reaches seven optima
+  across nine shared instances. Regression checks compare all rows with exact DP.
+- Limit exhaustive permutation diagnostics to eight jobs. Larger cases can still use
+  ordinary random sampling.
+
 ## 0.2.0
 
 Audit of v0.1.0 found that its quantum arm returned the warm-start heuristic schedule on 9 of 9

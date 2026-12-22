@@ -1,14 +1,14 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "hybrid-industrial-scheduling"
-version = "0.2.0"
+version = "0.3.0"
 description = "Reproducible exact, CP-SAT, heuristic, and permutation-QAOA benchmark for production sequencing"
 readme = "README.md"
 requires-python = ">=3.11"
-license = {text = "MIT"}
+license = "MIT"
 authors = [{name = "Milad Ghadimi"}]
 dependencies = [
   "numpy>=1.26",

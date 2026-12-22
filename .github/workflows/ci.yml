@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -19,5 +22,11 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: pytest
       - run: python -m hybrid_scheduler benchmark --sizes "4 6" --seeds "11" --output-dir /tmp/ci-results --no-plot
-      - run: ruff check src tests
+      - name: Replay the fixed-order price scenario example
+        run: |
+          hybrid-schedule scenarios examples/sample_instance.json examples/price_scenarios.json > /tmp/plan.json
+          diff -u results/price_scenarios.json /tmp/plan.json
+          python examples/plot_scenarios.py
+          git diff --exit-code results/figures/price_scenarios.svg
+      - run: ruff check src tests examples
 

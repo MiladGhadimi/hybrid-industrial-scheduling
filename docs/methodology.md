@@ -22,6 +22,45 @@ C(pi) = sum_t [lambda_L q_pi[t] max(0, t-d_pi[t])
 
 The default weights are `lambda_L=1.0`, `lambda_E=0.35`, and `lambda_C=0.7`. They are stored in every instance and can be changed without modifying solver code.
 
+### 2a. A fixed sequence under uncertain electricity prices
+
+Run the six-job example with the following command.
+
+```bash
+hybrid-schedule scenarios examples/sample_instance.json examples/price_scenarios.json
+```
+
+The [scenario file](../examples/price_scenarios.json) is a JSON array. Each entry supplies a
+unique `name`, a positive `probability`, and a list of finite `energy_prices` in slot order.
+Negative prices are allowed. The probabilities must sum to one. The instance's original prices
+define the nominal plan and only enter the expectation if included in the scenario file.
+
+The planner commits to one sequence before prices are known. With scenario probabilities
+$q_s$ and prices $p_{s,t}$, the expected price at slot $t$ is
+$\bar p_t = \sum_s q_s p_{s,t}$. Since lateness and setup costs are fixed for a given sequence
+and its energy cost is linear in prices, every sequence satisfies
+
+$$
+\sum_s q_s C(\pi, p_s) = C(\pi, \bar p).
+$$
+
+Solving the exact DP at the expected prices therefore minimizes expected total cost over
+fixed sequences. The [report](../results/price_scenarios.json) evaluates both the nominal and
+planned orders against every scenario. It also solves each scenario independently to find the
+minimum cost under perfect foresight. Subtracting that minimum from the planned cost gives the
+scenario regret. The probability-weighted mean regret is the **expected value of perfect
+information**. It bounds how much knowing future prices could help in this model.
+
+In the example, the planned sequence saves 0.37905 cost units in the early spike and costs
+0.0206745 and 0.024675 more in the standard and late-spike cases. Weighting those changes gives
+an expected saving of 0.118629 units. Knowing prices before choosing the order would save a
+further 0.0140385 units on average. These values depend on the synthetic inputs and the chosen
+weights. A different probability distribution can change which sequence is best.
+
+The planner runs exact DP once per distinct price vector, including the nominal and expected
+vectors. It inherits the solver's exponential cost and 20-job cap. It assumes fixed demand,
+one machine and no rescheduling. It optimizes the mean cost, so individual scenarios can worsen.
+
 ## 3. Exact baseline
 
 For subset `S` and final job `j in S`, define `D[S,j]` as the cheapest sequence containing exactly the jobs in `S` and ending in `j`. The slot of `j` is `|S|-1`.
@@ -36,11 +75,12 @@ Backpointers recover the optimal permutation. Complexity is `O(n^2 2^n)` time an
 
 ## 3b. CP-SAT baseline
 
-Greedy + pair-swap is a fast baseline, not a serious solver, and a benchmark whose only strong
-classical arm is the one defining optimality cannot be checked against anything. The CP-SAT model
-uses assignment variables `x[j][t]`, one `ExactlyOne` per job and per slot, and family indicators
+The CP-SAT model independently checks the exact dynamic program. It uses assignment variables `x[j][t]`, one `ExactlyOne` per job and per slot, and family indicators
 `in_family[a][t]` that linearise the sequence-dependent changeover term through one Boolean per
-(a, b, t) triple. Costs are scaled by 10^6 to integers.
+(a, b, t) triple. CP-SAT uses integer coefficients scaled by $10^7$. Generated instances
+combine two decimals for energy demand, three for slot prices and two for the energy weight.
+Seven decimal places retain the full product. For inputs with more precision, CP-SAT certifies
+optimality for the rounded model. The reported schedule is rescored at the original precision.
 
 CP-SAT proves optimality on all 24 benchmark instances and agrees with the dynamic program on every
 one. Because the two solvers share only the `SchedulingInstance` cost primitives and not their
@@ -102,9 +142,11 @@ argmax readout cannot observe the improvement it is meant to measure.
 
 For the same reason, success probability is informative but not sufficient as a standalone
 quality score. In these runs it decreases (0.553 -> 0.369 -> 0.146) while the expected best-of-128
-result improves, because concentration and optimum-finding are different things. Under 128 shots,
-a success probability of 0.146 yields the
-optimum with probability `1 - (1 - 0.146)^128 > 0.9999`.
+result improves, because concentration and optimum-finding are different things. For a run with single-shot
+success probability $p_i$, the probability of at least one optimum in $K$ independent shots is
+$1-(1-p_i)^K$. Compute this quantity per instance and then average it. Applying the formula to
+the mean single-shot probability overstates the result when instances have different success
+probabilities.
 
 A best-of-K readout also needs its own control, or the shot budget does the work and the sampler
 takes the credit. The benchmark therefore includes a uniform random sampler at the same budget.
@@ -115,22 +157,31 @@ collapsing to 47.8% mean gap over the full n=4-16 range.
 
 ## 6. Metrics
 
-All aggregate tables are reported on two scopes. `full_scope` aggregates each method over the
-instances it actually ran on; `common_scope` restricts every method to the instances *all* methods
-solved. Only the second is a comparison. v0.1.0's summary table placed a heuristic evaluated on
-n=4-16 (3.61% mean gap) beside a quantum arm evaluated on n=4-6 (4.11%), which invited the reading
-that the two arms had different quality profiles; restricted to n<=6 the heuristic's mean gap is
-4.108%, identical to the quantum arm's to four decimals, because they returned the same schedules.
+The [summary](../results/summary.json) reports `full_scope` over the instances each method
+ran and `common_scope` over the intersection. Use the latter to compare methods.
+`paired_comparison` counts objective wins, losses and ties on shared instances. Two different
+orders can tie in cost.
 
-`paired_comparison` reports per-instance wins, losses and ties between any two methods. A mean-gap
-table cannot show that one method never changes another's answer; a paired count can, and does.
+The [raw results](../results/benchmark.csv) distinguish the following quantities.
 
-- **Objective:** evaluated by the shared cost model.
-- **Optimality gap:** `100 * (candidate - optimum) / |optimum|`.
-- **Optimal rate:** fraction of runs whose reported schedule reaches the exact objective within numerical tolerance.
-- **Runtime:** wall-clock solver time; environment-dependent and reported only as reference evidence.
-- **Success probability:** QAOA probability mass on all globally optimal permutations.
-- **Expected objective:** expectation of the original, unnormalized scheduling cost.
+- `objective` is the cost of the returned schedule. For a sampler this is the best of K draws.
+- `optimal` records agreement with exact DP within a tolerance of 0.0000001 percentage points.
+  `proved_optimal` records a solver certificate from exact DP or CP-SAT.
+- `gap_percent` is 100 times the cost difference divided by the absolute reference value,
+  with a denominator floor of 1e-12.
+- `expected_objective` is the mean cost of a **single** draw. `expected_best_of_shots_objective`
+  is the mean minimum of K independent draws.
+- `success_probability` sums probability over every optimal permutation.
+  `probability_optimum_with_shots` measures the chance of hitting any optimum in K draws.
+  Blank cells indicate unavailable or inapplicable quantities. `distribution_runs` counts
+  how many instances supplied distribution statistics.
+- `runtime_seconds` measures elapsed time and includes any exact distribution analysis.
+
+Benchmark CSV files retain seven decimal places for costs so that paired comparisons preserve
+the precision of the generated objective. Gaps and optimality flags are computed before CSV
+rounding. The benchmark limits both exact sampling-distribution analysis and the permutation
+simulator to eight jobs, since both enumerate all orders. Ordinary random sampling still uses
+only the requested number of draws on larger instances.
 
 ## 7. Reproducibility
 
@@ -138,7 +189,10 @@ Instances use deterministic local random generators. The QAOA optimizer receives
 
 Correctness tests verify:
 
-- generated-instance reproducibility;
+- generated-instance reproducibility and exact replay of the example scenario report;
+- fixed-order expected costs and perfect-foresight costs against all 720 six-job permutations;
+- agreement between the scaled CP-SAT bound and the original cost on a seven-decimal fixture;
+- preservation of exact objective ties after round-tripping benchmark CSV files;
 - permutation validation and cost decomposition;
 - exact-DP agreement with brute force for n = 4, 5, 6 across two seeds, including that the
   returned order achieves the reported objective;
@@ -167,7 +221,7 @@ toward one. Concretely:
 - The CVaR arms reaching 9/9 optimal is a statement about a 9-instance, n <= 6 sample under a
   128-shot readout. It shows that the v0.1.0 result was limited by the merit function and the
   readout rather than by the formulation. It does not show that the approach scales, and the
-  cold-start arms (2.15% mean gap at p=3) indicate that most of the warm arms' performance comes
+  cold-start arms (2.145% mean gap at p=3) indicate that most of the warm arms' performance comes
   from the classical schedule they start from.
 - Statevector simulation assumes noiseless evolution and exact expectation values. A device
   implementing this mixer would need a Cayley-graph walk on `S_n`; no resource estimate is offered

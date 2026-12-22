@@ -8,11 +8,12 @@ from statistics import mean, median
 from .exact import solve_exact
 from .generator import generate_instance
 from .heuristic import solve_heuristic, solve_random_sampling
-from .qaoa import solve_qaoa
+from .model import COST_DECIMALS
+from .qaoa import MAX_QAOA_SIZE, solve_qaoa
 
 FIELDS = [
     "instance", "size", "seed", "method", "family", "depth", "alpha", "warm_start",
-    "objective", "placement_cost", "changeover_cost", "runtime_seconds", "optimal",
+    "shots", "proved_optimal", "objective", "placement_cost", "changeover_cost", "runtime_seconds", "optimal",
     "gap_percent", "success_probability", "expected_objective",
     "argmax_objective", "argmax_gap_percent", "argmax_optimal",
     "expected_best_of_shots_objective", "expected_best_of_shots_gap_percent",
@@ -59,19 +60,25 @@ def _row(instance, size, seed, result, reference_objective) -> dict:
         "depth": meta.get("depth", ""),
         "alpha": meta.get("alpha", ""),
         "warm_start": meta.get("warm_start", ""),
-        "objective": round(result.objective, 6),
-        "placement_cost": round(result.placement_cost, 6),
-        "changeover_cost": round(result.changeover_cost, 6),
+        "shots": meta.get("shots", ""),
+        "proved_optimal": meta.get("proved_optimal", True if result.method == "exact_dp" else ""),
+        "objective": round(result.objective, COST_DECIMALS),
+        "placement_cost": round(result.placement_cost, COST_DECIMALS),
+        "changeover_cost": round(result.changeover_cost, COST_DECIMALS),
         "runtime_seconds": round(result.runtime_seconds, 6),
         "optimal": bool(abs(gap) <= 1e-7),
         "gap_percent": round(gap, 4),
-        "success_probability": round(float(meta.get("success_probability", 0.0)), 6),
-        "expected_objective": round(float(meta.get("expected_objective", result.objective)), 6),
-        "argmax_objective": "" if argmax_objective is None else round(argmax_objective, 6),
+        "success_probability": (
+            round(meta["success_probability"], 6) if "success_probability" in meta else ""
+        ),
+        "expected_objective": (
+            round(meta["expected_objective"], COST_DECIMALS) if "expected_objective" in meta else ""
+        ),
+        "argmax_objective": "" if argmax_objective is None else round(argmax_objective, COST_DECIMALS),
         "argmax_gap_percent": "" if argmax_gap is None else round(argmax_gap, 4),
         "argmax_optimal": meta.get("argmax_optimal", ""),
         "expected_best_of_shots_objective": (
-            "" if expected_best is None else round(float(expected_best), 6)
+            "" if expected_best is None else round(float(expected_best), COST_DECIMALS)
         ),
         "expected_best_of_shots_gap_percent": (
             "" if expected_best_gap is None else round(float(expected_best_gap), 4)
@@ -93,6 +100,8 @@ def run_benchmark(
     with_cpsat: bool = True,
     output_dir: str | Path = "results",
 ) -> list[dict]:
+    if any(MAX_QAOA_SIZE < n <= qaoa_max_size for n in sizes):
+        raise ValueError(f"Permutation-state simulation is restricted to n <= {MAX_QAOA_SIZE}.")
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
 
@@ -130,7 +139,7 @@ def run_benchmark(
 
     csv_path = output / "benchmark.csv"
     with csv_path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=FIELDS)
+        writer = csv.DictWriter(handle, fieldnames=FIELDS, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -150,9 +159,10 @@ def _aggregate(group: list[dict]) -> dict:
         "median_runtime_seconds": round(median(float(x["runtime_seconds"]) for x in group), 6),
         "optimal_rate": round(mean(as_bool(x["optimal"]) for x in group), 4),
     }
-    if any("permutation_qaoa" in x["method"] for x in group):
+    samples = [x for x in group if x.get("success_probability", "") != ""]
+    if samples:
         stats["mean_success_probability"] = round(
-            mean(float(x["success_probability"]) for x in group), 6
+            mean(float(x["success_probability"]) for x in samples), 6
         )
         argmax = [x for x in group if x["argmax_gap_percent"] != ""]
         if argmax:
@@ -164,6 +174,7 @@ def _aggregate(group: list[dict]) -> dict:
             )
     expected = [x for x in group if x.get("expected_best_of_shots_gap_percent", "") != ""]
     if expected:
+        stats["distribution_runs"] = len(expected)
         stats["mean_expected_best_of_shots_gap_percent"] = round(
             mean(float(x["expected_best_of_shots_gap_percent"]) for x in expected), 4
         )
@@ -280,7 +291,7 @@ def plot_results(csv_path: str | Path, output_path: str | Path) -> None:
             style["linewidth"] = 1.4
         return style
 
-    fig, axes = plt.subplots(1, 3, figsize=(16.5, 4.6))
+    fig, axes = plt.subplots(1, 3, figsize=(15, 5.4))
     common = grouped[grouped["size"].isin(quantum_sizes)]
     for method, part in common.groupby("method"):
         axes[0].plot(part.sort_values("size")["size"],
@@ -301,13 +312,14 @@ def plot_results(csv_path: str | Path, output_path: str | Path) -> None:
     for ax in axes:
         ax.grid(alpha=0.25)
         ax.spines[["top", "right"]].set_visible(False)
-    axes[0].legend(frameon=False, fontsize=7, loc="upper left")
-    axes[1].legend(frameon=False, fontsize=7, loc="upper left")
+    # Place the shared legend outside the panels so it never covers the data.
+    handles, names = axes[2].get_legend_handles_labels()
+    fig.legend(handles, names, ncol=4, frameon=False, loc="lower center", fontsize=9)
     fig.suptitle(
-        "Hybrid Production Sequencing Benchmark  -  best-of-shots readout, gap vs proven optimum",
-        fontsize=13, fontweight="bold", color="#102A43",
+        "Production sequencing  /  best-of-shots results against exact DP",
+        fontsize=15, fontweight="bold", color="#102A43",
     )
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0.16, 1, 0.97))
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=180, bbox_inches="tight")

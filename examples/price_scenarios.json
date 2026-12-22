@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Standard",
+    "probability": 0.50,
+    "energy_prices": [0.685, 0.992, 1.303, 1.251, 0.965, 0.768]
+  },
+  {
+    "name": "Early spike",
+    "probability": 0.35,
+    "energy_prices": [0.6, 6.0, 0.9, 0.8, 0.7, 0.7]
+  },
+  {
+    "name": "Late spike",
+    "probability": 0.15,
+    "energy_prices": [0.5, 0.5, 0.75, 0.9, 4.0, 5.0]
+  }
+]

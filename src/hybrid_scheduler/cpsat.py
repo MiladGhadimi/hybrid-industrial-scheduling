@@ -16,16 +16,14 @@ from __future__ import annotations
 
 from time import perf_counter
 
-from .model import ScheduleResult, SchedulingInstance
+from .model import COST_DECIMALS, ScheduleResult, SchedulingInstance
 
 try:  # pragma: no cover - optional dependency
     from ortools.sat.python import cp_model
 except ImportError as exc:  # pragma: no cover - optional dependency
     raise ImportError('CP-SAT baseline requires OR-Tools: pip install -e ".[cpsat]"') from exc
 
-# CP-SAT is integral, so costs are scaled to integers. 10^6 keeps six decimals,
-# comfortably below the precision at which the benchmark compares objectives (1e-7).
-SCALE = 1_000_000
+SCALE = 10**COST_DECIMALS
 
 
 def solve_cpsat(
@@ -38,7 +36,7 @@ def solve_cpsat(
     ``optimal`` is set only when CP-SAT itself proves optimality for the scaled
     model; a run that hits the time limit reports the incumbent and
     ``optimal=False``. The generated benchmark instances are represented exactly
-    at ``SCALE``. Higher-precision external inputs are rounded to six decimals.
+    at ``SCALE``. Higher-precision external inputs are rounded to seven decimals.
     """
     start = perf_counter()
     n = instance.size

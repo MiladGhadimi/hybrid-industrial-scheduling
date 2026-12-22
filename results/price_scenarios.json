@@ -1,0 +1,58 @@
+{
+  "instance": "production_n6_s11",
+  "expected_prices": [
+    0.6275,
+    2.671,
+    1.079,
+    1.0405,
+    1.3275,
+    1.379
+  ],
+  "nominal_job_order": [
+    "J01",
+    "J04",
+    "J03",
+    "J06",
+    "J02",
+    "J05"
+  ],
+  "planned_job_order": [
+    "J01",
+    "J03",
+    "J06",
+    "J04",
+    "J02",
+    "J05"
+  ],
+  "nominal_expected_cost": 7.12488675,
+  "planned_expected_cost": 7.00625775,
+  "expected_savings": 0.118629,
+  "expected_perfect_foresight_cost": 6.99221925,
+  "expected_value_of_perfect_information": 0.0140385,
+  "scenarios": [
+    {
+      "name": "Standard",
+      "probability": 0.5,
+      "nominal_cost": 5.933611,
+      "planned_cost": 5.9542855,
+      "perfect_foresight_cost": 5.933611,
+      "regret": 0.0206745
+    },
+    {
+      "name": "Early spike",
+      "probability": 0.35,
+      "nominal_cost": 8.4629,
+      "planned_cost": 8.08385,
+      "perfect_foresight_cost": 8.08385,
+      "regret": 0.0
+    },
+    {
+      "name": "Late spike",
+      "probability": 0.15,
+      "nominal_cost": 7.973775,
+      "planned_cost": 7.99845,
+      "perfect_foresight_cost": 7.973775,
+      "regret": 0.024675
+    }
+  ]
+}

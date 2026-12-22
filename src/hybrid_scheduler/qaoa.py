@@ -9,10 +9,10 @@ from scipy.optimize import differential_evolution
 from scipy.sparse import csr_matrix
 from scipy.sparse.linalg import expm_multiply
 
-from .heuristic import solve_heuristic
+from .heuristic import MAX_ENUMERATION_SIZE, solve_heuristic
 from .model import ScheduleResult, SchedulingInstance
 
-MAX_QAOA_SIZE = 8
+MAX_QAOA_SIZE = MAX_ENUMERATION_SIZE
 
 
 def _permutation_basis(n: int) -> tuple[tuple[int, ...], ...]:

@@ -1,10 +1,13 @@
+import csv
 import itertools
+import tempfile
 import unittest
+from pathlib import Path
 
 import numpy as np
 from scipy.sparse.linalg import expm_multiply
 
-from hybrid_scheduler.benchmark import paired_comparison, summarize
+from hybrid_scheduler.benchmark import paired_comparison, run_benchmark, summarize
 from hybrid_scheduler.exact import solve_exact
 from hybrid_scheduler.generator import generate_instance
 from hybrid_scheduler.heuristic import solve_heuristic, solve_random_sampling
@@ -57,6 +60,22 @@ class SolverTests(unittest.TestCase):
                 )
                 self.assertTrue(result.metadata["proved_optimal"])
                 self.assertAlmostEqual(result.objective, brute, places=7)
+
+    @unittest.skipIf(solve_cpsat is None, "OR-Tools is not installed")
+    def test_cpsat_bound_retains_all_generated_cost_digits(self):
+        instance = generate_instance(4, 11)
+        result = solve_cpsat(instance, workers=1)
+        self.assertTrue(result.optimal)
+        self.assertAlmostEqual(result.metadata["best_bound"], 3.3890815, places=10)
+        self.assertAlmostEqual(result.objective, result.metadata["best_bound"], places=10)
+
+    def test_enumeration_limits_allow_sampling_large_instances(self):
+        instance = generate_instance(9)
+        self.assertEqual(len(solve_random_sampling(instance, shots=1).order), 9)
+        with self.assertRaisesRegex(ValueError, "distribution"):
+            solve_random_sampling(instance, analyse_distribution=True)
+        with self.assertRaisesRegex(ValueError, "Permutation"):
+            run_benchmark(sizes=(9,), qaoa_max_size=9, with_cpsat=False)
 
     def test_random_sampler_uses_exact_shot_budget(self):
         instance = generate_instance(4, 11)
@@ -189,6 +208,22 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(summary["full_scope"]["m1"]["mean_gap_percent"], 5.0)
         self.assertEqual(summary["common_scope"]["m1"]["mean_gap_percent"], 0.0)
         self.assertEqual(summary["common_scope"]["m2"]["mean_gap_percent"], 0.0)
+
+    def test_exact_matches_in_csv_keep_full_precision_and_count_as_optimal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            run_benchmark(
+                sizes=(4, 5), seeds=(11, 23), qaoa_arms=(), with_cpsat=False, output_dir=directory
+            )
+            with (Path(directory) / "benchmark.csv").open(encoding="utf-8") as handle:
+                rows = list(csv.DictReader(handle))
+
+        common = summarize(rows)["common_scope"]
+        self.assertEqual(common["random_sampling"]["optimal_rate"], 0.75)
+        report = paired_comparison(rows, "exact_dp", "random_sampling")
+        self.assertEqual(report["identical"], 3)
+        self.assertEqual(report["challenger_better"], 0)
+        # Half-micro-unit values used to be rounded away in the benchmark CSV.
+        self.assertEqual(float(rows[0]["objective"]), 3.3890815)
 
     def test_summary_parses_csv_boolean_strings(self):
         rows = [dict(row) for row in self.ROWS]

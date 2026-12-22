@@ -5,6 +5,10 @@ from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+# Generated energy costs multiply demand (2 decimal places), slot price (3)
+# and energy weight (2). Keep all seven places in CP-SAT and benchmark files.
+COST_DECIMALS = 7
+
 
 @dataclass(frozen=True)
 class Job:

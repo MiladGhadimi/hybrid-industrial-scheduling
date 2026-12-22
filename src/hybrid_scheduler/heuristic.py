@@ -8,6 +8,9 @@ import numpy as np
 
 from .model import ScheduleResult, SchedulingInstance
 
+# Both the exact sampler diagnostics and the QAOA simulation enumerate n! orders.
+MAX_ENUMERATION_SIZE = 8
+
 
 def solve_random_sampling(
     instance: SchedulingInstance,
@@ -26,6 +29,9 @@ def solve_random_sampling(
     """
     if shots < 1:
         raise ValueError("shots must be at least 1")
+
+    if analyse_distribution and instance.size > MAX_ENUMERATION_SIZE:
+        raise ValueError(f"Exact distribution analysis is restricted to n <= {MAX_ENUMERATION_SIZE}.")
 
     start = perf_counter()
     rng = random.Random(seed)
@@ -63,6 +69,7 @@ def solve_random_sampling(
         metadata.update({
             "expected_best_of_shots_objective": expected_best,
             "success_probability": single_shot_success,
+            "expected_objective": float(costs.mean()),
             "probability_optimum_with_shots": 1.0 - (1.0 - single_shot_success) ** shots,
         })
     return ScheduleResult(
