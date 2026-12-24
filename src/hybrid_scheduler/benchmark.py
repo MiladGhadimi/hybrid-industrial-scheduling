@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import json
+from math import isfinite
 from pathlib import Path
 from statistics import mean, median
 
@@ -218,14 +219,40 @@ def summarize(rows: list[dict]) -> dict:
     return result
 
 
+def _comparison_scores(rows: list[dict], method: str) -> dict[str, float]:
+    scores = {}
+    for row in rows:
+        if not row.get("method"):
+            raise ValueError("Missing method in benchmark row.")
+        if row["method"] != method:
+            continue
+        instance = row.get("instance")
+        if instance is None or instance == "":
+            raise ValueError(f"Missing instance for method {method!r}.")
+        label = f"method {method!r} on instance {instance!r}"
+        if instance in scores:
+            raise ValueError(f"Duplicate result for {label}. Provide one row per method and instance.")
+        try:
+            score = float(row.get("objective"))
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(f"Expected a finite objective for {label}.") from exc
+        if not isfinite(score):
+            raise ValueError(f"Expected a finite objective for {label}.")
+        scores[instance] = score
+    return scores
+
+
 def paired_comparison(rows: list[dict], baseline: str, challenger: str) -> dict:
     """Per-instance win/loss/tie of ``challenger`` against ``baseline``.
+
+    Each selected method must have one finite objective per reported instance.
+    Only instances shared by both methods count towards the comparison.
 
     A mean-gap table cannot tell you whether a method ever changes the answer.
     This can: v0.1.0's QAOA arm was identical to its own warm start on 9/9 instances.
     """
-    base = {r["instance"]: float(r["objective"]) for r in rows if r["method"] == baseline}
-    chal = {r["instance"]: float(r["objective"]) for r in rows if r["method"] == challenger}
+    base = _comparison_scores(rows, baseline)
+    chal = _comparison_scores(rows, challenger)
     shared = sorted(set(base) & set(chal))
     wins = sum(chal[k] < base[k] - 1e-9 for k in shared)
     losses = sum(chal[k] > base[k] + 1e-9 for k in shared)
