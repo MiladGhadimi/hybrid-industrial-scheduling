@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 from importlib import metadata
 from math import isfinite
@@ -140,10 +141,13 @@ def main() -> None:
             parser.error(str(exc))
         print(json.dumps(report, indent=2, allow_nan=False))
     elif args.command == "compare":
-        import csv as _csv
-        with open(args.csv, encoding="utf-8") as handle:
-            rows = list(_csv.DictReader(handle))
-        print(json.dumps(paired_comparison(rows, args.baseline, args.challenger), indent=2))
+        try:
+            with open(args.csv, newline="", encoding="utf-8") as handle:
+                rows = list(csv.DictReader(handle))
+            report = paired_comparison(rows, args.baseline, args.challenger)
+        except (OSError, ValueError, csv.Error) as exc:
+            parser.error(str(exc))
+        print(json.dumps(report, indent=2))
     else:
         run_benchmark(
             sizes=args.sizes, seeds=args.seeds, qaoa_max_size=args.qaoa_max_size,
